@@ -21,11 +21,13 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write
     steps:
       - name: Label and queue patch or minor updates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           # Dependabot records each update's semver level in its commit message.
@@ -39,10 +41,13 @@ jobs:
             echo "Contains a major or unknown update. Leaving this PR for a human."
             exit 0
           fi
-          gh pr edit "$PR_URL" --add-label "automerge-minor-patch" || {
-            gh label create "automerge-minor-patch" --description "Dependabot patch or minor update eligible for auto-merge" --color "0E8A16" || true
-            gh pr edit "$PR_URL" --add-label "automerge-minor-patch"
-          }
+          # This job does not check out the repository, so gh needs --repo.
+          # Creating the label is idempotent: a duplicate just leaves a non-zero
+          # status, which we ignore before adding the label to the PR.
+          gh label create "automerge-minor-patch" --repo "$REPO" \
+            --description "Dependabot patch or minor update eligible for auto-merge" \
+            --color "0E8A16" || true
+          gh pr edit "$PR_URL" --add-label "automerge-minor-patch"
           if gh pr merge --auto --squash "$PR_URL"; then
             echo "Auto-merge enabled."
             exit 0
