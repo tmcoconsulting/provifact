@@ -12,16 +12,16 @@ cfgv==3.5.0
 charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
-coverage==7.17.5
-cryptography==50.0.2
-cyclonedx-python-lib==11.13.0
+coverage==7.18.0
+cryptography==51.0.1
+cyclonedx-python-lib==11.14.0
 defusedxml==0.7.1
 distlib==0.4.4
-filelock==4.3.1
+filelock==4.3.3
 ghp-import==2.1.0
 hatchling==1.33.0
 identify==2.6.20
-idna==3.20
+idna==3.21
 iniconfig==2.3.1
 Jinja2==3.1.6
 librt==0.17.0
@@ -59,7 +59,7 @@ pyparsing==3.3.3
 pytest==9.2.0
 pytest-cov==7.1.0
 python-dateutil==4.0.0
-python-discovery==1.9.7
+python-discovery==1.9.10
 PyYAML==6.0.4
 pyyaml_env_tag==1.1
 requests==2.34.2
@@ -75,5 +75,5 @@ trove-classifiers==2026.9.21.13
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
-virtualenv==21.15.13
+virtualenv==21.15.14
 watchdog==7.1.1
