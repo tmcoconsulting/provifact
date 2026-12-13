@@ -1,85 +1,47 @@
 name: Dependabot auto-merge
 
-# Turns on auto-merge (or merges when auto-merge is unavailable) for Dependabot
-# patch and minor updates only. Major updates are left for a human.
-# Uses only the gh CLI that ships on the runner, so it needs no third-party
-# action and works under an organization Actions allowlist.
+# Queues GitHub auto-merge for Dependabot's minor and patch updates (version
+# and security). GitHub then squash-merges the pull request only after the
+# required `Phase 1 and Worker public validation` check passes, as the repository ruleset on main
+# requires. Major updates, and every pull request a person opens, still need a
+# person to merge.
+#
+# Runs only when Dependabot opens or updates its own pull request. There is no
+# schedule, so nothing runs (or emails) when there is nothing to merge.
+# Uses only the gh CLI that ships on the runner: no third-party action.
 on:
   pull_request:
-  schedule:
-    - cron: "17 * * * *"
-  workflow_dispatch:
+    branches: [main]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
   enable:
-    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
-      issues: write
     steps:
-      - name: Label and queue patch or minor updates
+      - name: Queue auto-merge for minor and patch updates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           # Dependabot records each update's semver level in its commit message.
           types=$(gh pr view "$PR_URL" --json commits --jq '.commits[].messageBody' \
             | grep -oE 'update-type: version-update:semver-[a-z]+' | sort -u || true)
           if [ -z "$types" ]; then
-            echo "No update-type metadata found. Leaving this PR for a human."
+            echo "No update-type metadata found. Leaving this pull request for a person."
             exit 0
           fi
           if echo "$types" | grep -qvE 'semver-(patch|minor)$'; then
-            echo "Contains a major or unknown update. Leaving this PR for a human."
+            echo "Contains a major or unknown update. Leaving this pull request for a person."
             exit 0
           fi
-          # This job does not check out the repository, so gh needs --repo.
-          # Creating the label is idempotent: a duplicate just leaves a non-zero
-          # status, which we ignore before adding the label to the PR.
-          gh label create "automerge-minor-patch" --repo "$REPO" \
-            --description "Dependabot patch or minor update eligible for auto-merge" \
-            --color "0E8A16" || true
-          gh pr edit "$PR_URL" --add-label "automerge-minor-patch"
-          if gh pr merge --auto --squash "$PR_URL"; then
-            echo "Auto-merge enabled."
-            exit 0
-          fi
-          echo "Auto-merge is not available on this repository. The scheduled job will merge once checks pass."
-
-  merge-green:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Merge labeled Dependabot PRs whose checks passed
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          prs=$(gh pr list --repo "$REPO" --author "app/dependabot" --label "automerge-minor-patch" --state open --json number,url --jq '.[].url')
-          if [ -z "$prs" ]; then
-            echo "No eligible open PRs."
-            exit 0
-          fi
-          for url in $prs; do
-            echo "Considering $url"
-            if gh pr checks "$url" >/tmp/checks.txt; then
-              gh pr merge --squash "$url"
-              echo "Merged $url"
-            else
-              echo "Checks not all green for $url:"
-              cat /tmp/checks.txt || true
-            fi
-          done
+          gh pr merge --auto --squash "$PR_URL"
+          echo "Auto-merge queued. GitHub merges once the required checks pass."
