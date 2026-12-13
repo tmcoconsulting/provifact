@@ -4,7 +4,10 @@ Provifact's public CI runs on every main-branch push and pull request, daily on 
 dispatch. It uses no tenant or model credentials. The daily run detects newly published dependency
 advisories and upstream tooling failures even when the repository has no new commits.
 
-Dependabot checks Python, GitHub Actions, and npm weekly. Each ecosystem has one grouped update
+Dependabot checks Python, GitHub Actions, and npm monthly (first of the month); security updates
+arrive as soon as an advisory is published, grouped per ecosystem. Minor and patch updates merge
+on their own through `.github/workflows/dependabot-auto-merge.yml` once the required check
+passes; major updates wait for a person. Each ecosystem has one grouped update
 because Python direct and resolved pins, CodeQL action references, and Worker testing dependencies
 must remain compatible. Keep exact direct pins and regenerate the full resolved lock. Do not
 disable vulnerability audits to make a PR pass.
