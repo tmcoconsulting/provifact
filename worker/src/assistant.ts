@@ -207,7 +207,7 @@ export async function createAssistantAnswer(
   const mode = runtimeMode(env.EVIDENCEOPS_MODE);
   const output =
     mode === "fixture"
-      ? fixtureOutput(input.question, context)
+      ? fixtureOutput(context)
       : await openAIOutput(env, input.question, context, dependencies);
   assertMissionEgressSafe(output);
   const verification = verifyOutput(output, context);
@@ -1004,11 +1004,7 @@ function canonicalClaim(value: AssistantClaim): string {
   });
 }
 
-function fixtureOutput(
-  question: string,
-  context: AssistantContext,
-): AssistantOutput {
-  void question;
+function fixtureOutput(context: AssistantContext): AssistantOutput {
   if (context.intent === "insufficient") {
     return {
       direct_answer: INSUFFICIENT,
