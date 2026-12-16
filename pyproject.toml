@@ -28,19 +28,19 @@ ai = [
   "certifi==2026.11.20",
 ]
 live = [
-  "msal==1.39.0",
+  "msal==1.40.0",
 ]
 dev = [
   "bandit==1.9.4",
   "mkdocs==1.6.1",
   "mkdocs-material==9.8.2",
-  "msal==1.39.0",
+  "msal==1.40.0",
   "mypy==2.4.1",
   "pip-audit==2.10.1",
   "pre-commit==4.7.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
-  "ruff==0.17.6",
+  "ruff==0.17.7",
 ]
 
 [project.urls]
